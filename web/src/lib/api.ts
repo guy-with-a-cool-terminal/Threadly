@@ -152,15 +152,22 @@ export async function updateMySignature(signature: string | null) {
 
 // Reads a file picked in a <input type="file"> into base64, for attaching
 // to an outbound send.
-export function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      // Strip the "data:<mime>;base64," prefix - Resend just wants the payload.
-      resolve(result.slice(result.indexOf(",") + 1));
-    };
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
+//
+// Avoids FileReader: iOS Lockdown Mode removes it entirely ("Can't find
+// variable: FileReader"). Blob.arrayBuffer() survives Lockdown Mode, with
+// Response as a fallback for older engines.
+export async function fileToBase64(file: File): Promise<string> {
+  const buffer =
+    typeof file.arrayBuffer === "function"
+      ? await file.arrayBuffer()
+      : await new Response(file).arrayBuffer();
+  const bytes = new Uint8Array(buffer);
+  // Build the binary string in chunks so large files don't blow the
+  // argument limit of String.fromCharCode.
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
 }
