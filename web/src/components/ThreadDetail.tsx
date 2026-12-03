@@ -5,6 +5,7 @@ import { supabase } from "../lib/supabaseClient";
 import { deleteThreadForever } from "../lib/api";
 import { MessageView } from "./MessageView";
 import { Composer } from "./Composer";
+import { ConfirmDialog } from "./ConfirmDialog";
 import type { Message, Thread } from "../lib/types";
 
 async function fetchThreadWithMessages(threadId: string): Promise<{ thread: Thread | null; messages: Message[] }> {
@@ -110,9 +111,13 @@ export function ThreadDetail({
     },
   });
 
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const deleteForever = useMutation({
     mutationFn: () => deleteThreadForever(threadId),
-    onSuccess: invalidateListsAndClose,
+    onSuccess: () => {
+      setConfirmingDelete(false);
+      invalidateListsAndClose();
+    },
   });
 
   if (isLoading) return <div className="centered">Loading…</div>;
@@ -134,9 +139,8 @@ export function ThreadDetail({
     : [];
 
   function handleDeleteForever() {
-    if (window.confirm("Delete this conversation forever? This can't be undone.")) {
-      deleteForever.mutate();
-    }
+    deleteForever.reset();
+    setConfirmingDelete(true);
   }
 
   return (
@@ -242,6 +246,19 @@ export function ThreadDetail({
           onDiscard={() => setForwarding(false)}
         />
       )}
+      <ConfirmDialog
+        open={confirmingDelete}
+        title="Delete forever?"
+        tone="danger"
+        confirmLabel="Delete forever"
+        busyLabel="Deleting…"
+        busy={deleteForever.isPending}
+        error={deleteForever.error ? (deleteForever.error as Error).message : null}
+        onConfirm={() => deleteForever.mutate()}
+        onCancel={() => setConfirmingDelete(false)}
+      >
+        <p>This conversation and its attachments will be permanently deleted. This can't be undone.</p>
+      </ConfirmDialog>
     </div>
   );
 }

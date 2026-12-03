@@ -15,6 +15,7 @@
   --accent-border: rgba(21, 127, 60, 0.35);
   --danger: #b81e1e;
   --danger-soft: rgba(184, 30, 30, 0.09);
+  --on-danger: #ffffff;
   --warning: #9f5704;
   --warning-soft: rgba(159, 87, 4, 0.1);
   --radius: 12px;
@@ -39,6 +40,7 @@
   --accent-border: rgba(63, 174, 104, 0.4);
   --danger: #ff7a6e;
   --danger-soft: rgba(255, 122, 110, 0.14);
+  --on-danger: #2a0b08;
   --warning: #e3ac4c;
   --warning-soft: rgba(227, 172, 76, 0.14);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
@@ -60,6 +62,7 @@
     --accent-border: rgba(63, 174, 104, 0.4);
     --danger: #ff7a6e;
     --danger-soft: rgba(255, 122, 110, 0.14);
+    --on-danger: #2a0b08;
     --warning: #e3ac4c;
     --warning-soft: rgba(227, 172, 76, 0.14);
     --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.4);
@@ -611,6 +614,89 @@ button:disabled {
 .message-actions .icon-button svg {
   width: 17px;
   height: 17px;
+}
+
+/* Styled replacement for window.confirm (see ConfirmDialog.tsx). */
+.confirm-dialog {
+  width: min(420px, calc(100vw - 2rem));
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.confirm-dialog[open] {
+  animation: confirm-dialog-in 0.14s ease-out;
+}
+
+@keyframes confirm-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+.confirm-dialog-body {
+  padding: 1.25rem 1.25rem 1rem;
+}
+
+.confirm-dialog h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.confirm-dialog-message p {
+  margin: 0 0 0.5rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.confirm-dialog .error {
+  display: block;
+  margin-top: 0.5rem;
+}
+
+.confirm-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.button-secondary {
+  background: transparent;
+  color: var(--text);
+  border-color: var(--border);
+}
+
+.button-secondary:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+
+.button-danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-danger);
+}
+
+.button-danger:hover:not(:disabled) {
+  background: var(--danger);
+  border-color: var(--danger);
+  filter: brightness(0.92);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirm-dialog[open] {
+    animation: none;
+  }
 }
 
 @media print {

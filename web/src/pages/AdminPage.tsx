@@ -6,6 +6,7 @@ import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../lib/useAuth";
 import { Logo } from "../components/Logo";
 import { Segmented } from "../components/Segmented";
+import { ConfirmDialog } from "../components/ConfirmDialog";
 import { addMonths, daysUntil, formatDate, nextMonthlyRenewal } from "../lib/format";
 import type { Client, Domain, Mailbox } from "../lib/types";
 
@@ -27,6 +28,7 @@ async function fetchAdminOverview() {
 
 function MarkPaidButton({ mailbox }: { mailbox: Mailbox }) {
   const queryClient = useQueryClient();
+  const [confirming, setConfirming] = useState(false);
   const pay = useMutation({
     mutationFn: async () => {
       const now = new Date();
@@ -42,20 +44,44 @@ function MarkPaidButton({ mailbox }: { mailbox: Mailbox }) {
         .eq("id", mailbox.id);
       if (error) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin-overview"] }),
+    onSuccess: () => {
+      setConfirming(false);
+      return queryClient.invalidateQueries({ queryKey: ["admin-overview"] });
+    },
   });
+
+  const now = new Date();
+  const current = mailbox.paid_through ? new Date(mailbox.paid_through) : now;
+  const newPaidThrough = addMonths(current > now ? current : now, 1);
+
   return (
-    <button
-      type="button"
-      disabled={pay.isPending}
-      onClick={() => {
-        if (window.confirm(`Record KES ${mailbox.monthly_fee_kes} paid for ${mailbox.address} and extend by one month?`)) {
-          pay.mutate();
-        }
-      }}
-    >
-      {pay.isPending ? "…" : "Mark paid"}
-    </button>
+    <>
+      <button
+        type="button"
+        disabled={pay.isPending}
+        onClick={() => {
+          pay.reset();
+          setConfirming(true);
+        }}
+      >
+        Mark paid
+      </button>
+      <ConfirmDialog
+        open={confirming}
+        title="Record payment"
+        confirmLabel={`Record KES ${mailbox.monthly_fee_kes}`}
+        busyLabel="Recording…"
+        busy={pay.isPending}
+        error={pay.error ? (pay.error as Error).message : null}
+        onConfirm={() => pay.mutate()}
+        onCancel={() => setConfirming(false)}
+      >
+        <p>
+          Record <strong>KES {mailbox.monthly_fee_kes}</strong> paid for <strong>{mailbox.address}</strong>?
+        </p>
+        <p className="muted">Paid through will move to {formatDate(newPaidThrough.toISOString())}.</p>
+      </ConfirmDialog>
+    </>
   );
 }
 
