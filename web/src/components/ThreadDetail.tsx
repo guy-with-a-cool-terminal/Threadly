@@ -8,6 +8,13 @@ import { Composer } from "./Composer";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { Message, Thread } from "../lib/types";
 
+// "Re: " once, the way every mail client prefixes a reply.
+function replySubject(subject: string | null): string {
+  const base = subject?.trim() ?? "";
+  if (!base) return "Re:";
+  return /^re:/i.test(base) ? base : `Re: ${base}`;
+}
+
 async function fetchThreadWithMessages(threadId: string): Promise<{ thread: Thread | null; messages: Message[] }> {
   const [{ data: threadRow, error: threadError }, { data: messageRows, error: messagesError }] = await Promise.all([
     supabase.from("threads").select("*").eq("id", threadId).maybeSingle(),
@@ -232,7 +239,7 @@ export function ThreadDetail({
           mailboxId={mailboxId}
           defaultTo={replyTo}
           defaultCc={replyAllCc.join(", ")}
-          defaultSubject={thread.subject ?? ""}
+          defaultSubject={replySubject(thread.subject)}
           inReplyToMessageId={lastMessage.id}
           onForward={() => setForwarding(true)}
         />

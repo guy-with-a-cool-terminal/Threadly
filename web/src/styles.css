@@ -924,13 +924,172 @@ button:disabled {
 .composer {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 1.1rem;
   background: var(--surface);
   box-shadow: var(--shadow-sm);
   margin-bottom: 1rem;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.composer:focus-within {
+  border-color: var(--accent-border);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.composer-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.7rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--border);
+}
+
+.composer-fields {
+  display: flex;
+  flex-direction: column;
+}
+
+.composer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.composer-row label {
+  flex: 0 0 3.75rem;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+/* Inputs inside the card drop their own border and ring: the card frames
+   them and shows focus as a whole. */
+.composer-row input,
+.composer-body {
+  border: none;
+  border-radius: 0;
+  background: transparent;
+}
+
+.composer-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.7rem 0;
+}
+
+.composer-row input:focus,
+.composer-body:focus {
+  box-shadow: none;
+}
+
+.composer-row:focus-within label {
+  color: var(--accent);
+}
+
+.composer-row-toggles {
+  display: flex;
+  gap: 0.25rem;
+  flex-shrink: 0;
+}
+
+.composer-link {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-weight: 500;
+  font-size: 0.85rem;
+  padding: 0.3rem 0.5rem;
+  border-radius: var(--radius-sm);
+}
+
+.composer-link:hover:not(:disabled) {
+  background: var(--surface-2);
+  border-color: transparent;
+  color: var(--text);
+}
+
+.composer-body {
+  min-height: 11rem;
+  padding: 0.9rem 1rem;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.composer-files {
+  list-style: none;
+  margin: 0;
+  padding: 0 1rem 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.composer-file {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  padding: 0.3rem 0.3rem 0.3rem 0.65rem;
+  font-size: 0.8rem;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+
+.composer-file-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.composer-file .muted {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+}
+
+.composer-file-remove {
+  display: inline-flex;
+  padding: 0.2rem;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  border-radius: 50%;
+}
+
+.composer-file-remove:hover:not(:disabled) {
+  background: var(--border);
+  border-color: transparent;
+  color: var(--text);
+}
+
+.composer > .error {
+  display: block;
+  margin: 0 1rem 0.75rem;
+}
+
+.composer-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.composer-actions-end {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
 }
 
 .login-card {

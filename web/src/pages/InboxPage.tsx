@@ -48,7 +48,7 @@ export function InboxPage() {
   const mailbox = routeMailboxId ? (routedMailbox ?? null) : ownMailbox;
   const lookupDone = routeMailboxId ? !mailboxLoading : !authLoading;
 
-  const { data: editingDraft } = useQuery({
+  const { data: editingDraft, isPending: draftPending } = useQuery({
     queryKey: ["draft", draftIdParam],
     queryFn: () => fetchDraftById(draftIdParam as string),
     enabled: composing && Boolean(draftIdParam),
@@ -131,16 +131,27 @@ export function InboxPage() {
                 <ArrowLeft size={16} />
                 Back
               </button>
-              <Composer
-                mailboxId={mailbox.id}
-                draft={draftIdParam ? (editingDraft ?? undefined) : undefined}
-                signature={mailbox.signature}
-                onSent={closeComposer}
-                onDiscard={closeComposer}
-              />
+              {draftIdParam && draftPending ? (
+                // The Composer copies its props into state once on mount,
+                // so wait for the draft rather than mounting it empty.
+                <div className="centered">Loading draft…</div>
+              ) : (
+                <Composer
+                  key={draftIdParam ?? "new"}
+                  mailboxId={mailbox.id}
+                  draft={draftIdParam ? (editingDraft ?? undefined) : undefined}
+                  signature={mailbox.signature}
+                  onSent={closeComposer}
+                  onDiscard={closeComposer}
+                />
+              )}
             </>
           ) : threadIdParam ? (
             <ThreadDetail
+              // A fresh instance per thread: the reply Composer copies its
+              // To/Cc/Subject into state on mount, so reusing it carried the
+              // previous thread's recipients over.
+              key={threadIdParam}
               mailboxId={mailbox.id}
               mailboxAddress={mailbox.address}
               threadId={threadIdParam}
