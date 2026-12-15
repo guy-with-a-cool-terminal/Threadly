@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { BackLink } from "../components/BackLink";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check } from "lucide-react";
 import {
@@ -258,9 +259,7 @@ export function AdminResendAccountsPage() {
 
   return (
     <div className="page">
-      <Link to="/admin" className="back-link">
-        ← Back to admin
-      </Link>
+      <BackLink to="/admin">Back to admin</BackLink>
       <h1>Resend accounts</h1>
       <p className="muted" style={{ marginTop: "-0.5rem", marginBottom: "1.5rem" }}>
         Paste an API key and everything else on Resend's side happens automatically: it's checked

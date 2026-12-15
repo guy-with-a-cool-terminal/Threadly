@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { BackLink } from "../components/BackLink";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../lib/useAuth";
 import { grantAdmin, listAdmins, revokeAdmin } from "../lib/api";
@@ -31,9 +31,7 @@ export function AdminAdminsPage() {
 
   return (
     <div className="page">
-      <Link to="/admin" className="back-link">
-        ← Back to admin
-      </Link>
+      <BackLink to="/admin">Back to admin</BackLink>
       <h1>Admins</h1>
       <p className="muted" style={{ marginTop: "-0.5rem", marginBottom: "1.5rem" }}>
         Admins can see every client, provision mailboxes, and manage Resend accounts. Grant it only to

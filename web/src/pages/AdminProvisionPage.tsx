@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { BackLink } from "../components/BackLink";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
@@ -49,9 +50,7 @@ export function AdminProvisionPage() {
 
   return (
     <div className="page">
-      <Link to="/admin" className="back-link">
-        ← Back to admin
-      </Link>
+      <BackLink to="/admin">Back to admin</BackLink>
       <h1>New mailbox</h1>
 
       {domains?.length === 0 ? (

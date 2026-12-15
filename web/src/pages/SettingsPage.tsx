@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { BackLink } from "../components/BackLink";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "../lib/useAuth";
@@ -78,9 +78,7 @@ export function SettingsPage() {
 
   return (
     <div className="page">
-      <Link to="/inbox" className="back-link">
-        ← Back to inbox
-      </Link>
+      <BackLink to="/inbox">Back to inbox</BackLink>
       <h1>Settings</h1>
 
       <h2>Change password</h2>

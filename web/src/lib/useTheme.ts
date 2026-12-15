@@ -17,12 +17,11 @@ export function useTheme() {
   const [theme, setThemeState] = useState<Theme>(() => readStoredTheme());
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === "system") {
-      root.removeAttribute("data-theme");
-    } else {
-      root.setAttribute("data-theme", theme);
-    }
+    // styles.css keys dark mode off data-theme="dark", and off
+    // data-theme="system" inside a prefers-color-scheme: dark query, so the
+    // attribute must always be present (removing it meant System never
+    // went dark).
+    document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
   function setTheme(next: Theme) {

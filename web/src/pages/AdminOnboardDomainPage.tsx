@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
+import { BackLink } from "../components/BackLink";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
@@ -131,9 +132,7 @@ export function AdminOnboardDomainPage() {
 
   return (
     <div className="page">
-      <Link to="/admin" className="back-link">
-        ← Back to admin
-      </Link>
+      <BackLink to="/admin">Back to admin</BackLink>
       <h1>Add a domain</h1>
 
       {finish.data ? (
@@ -291,7 +290,7 @@ export function AdminOnboardDomainPage() {
               )}
 
               <div className="app-header-actions" style={{ marginLeft: 0 }}>
-                <button type="button" onClick={() => setStep(0)} style={{ background: "transparent", color: "var(--text)", borderColor: "var(--border)" }}>
+                <button type="button" className="button-secondary" onClick={() => setStep(0)}>
                   Back
                 </button>
                 <button type="button" onClick={() => setStep(2)} disabled={!accountReady}>
@@ -317,7 +316,7 @@ export function AdminOnboardDomainPage() {
                 <p className="error">{finish.error instanceof Error ? finish.error.message : String(finish.error)}</p>
               )}
               <div className="app-header-actions" style={{ marginLeft: 0 }}>
-                <button type="button" onClick={() => setStep(1)} style={{ background: "transparent", color: "var(--text)", borderColor: "var(--border)" }}>
+                <button type="button" className="button-secondary" onClick={() => setStep(1)}>
                   Back
                 </button>
                 <button type="button" onClick={() => finish.mutate()} disabled={finish.isPending || !domainName.trim()}>
