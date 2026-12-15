@@ -10,6 +10,7 @@ import {
   Printer,
   Download,
   Code,
+  Send,
 } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { splitQuotedHtml, splitQuotedText } from "../lib/quoteSplit";
@@ -80,8 +81,14 @@ export function MessageView({
   onToggle: () => void;
 }) {
   const [showQuoted, setShowQuoted] = useState(false);
-  const avatarLabel = message.direction === "inbound" ? message.from_address : message.to_addresses[0] ?? "?";
-  const sender = message.direction === "inbound" ? message.from_address : "You";
+  const sentByMe = message.direction === "outbound";
+  const sender = sentByMe ? "You" : message.from_address;
+  const sentBadge = sentByMe && message.status !== "failed" && (
+    <span className="badge badge-sent">
+      <Send size={11} />
+      Sent
+    </span>
+  );
 
   const { data: attachments } = useQuery({
     queryKey: ["attachments", message.id],
@@ -92,8 +99,9 @@ export function MessageView({
   if (!expanded) {
     return (
       <button type="button" className="message-row-collapsed" onClick={onToggle}>
-        <Avatar label={avatarLabel} />
+        <Avatar label={message.from_address} />
         <span className="message-row-sender">{sender}</span>
+        {sentBadge}
         <span className="message-row-snippet">{snippetFor(message) || "(no content)"}</span>
         <SafetyBadge verdict={message.safety_verdict} />
         {message.status === "failed" && <span className="badge badge-failed">failed</span>}
@@ -110,13 +118,17 @@ export function MessageView({
   return (
     <div className={`message message-${message.direction}`}>
       <button type="button" className="message-header" onClick={onToggle}>
-        <Avatar label={avatarLabel} />
+        <Avatar label={message.from_address} />
         <span className="message-header-main">
           <span className="message-header-top">
             <strong>{sender}</strong>
+            {sentBadge}
             {message.status === "failed" && <span className="badge badge-failed">failed to send</span>}
           </span>
-          <span className="muted message-header-to">to {message.to_addresses.join(", ")}</span>
+          <span className="muted message-header-to">
+            to {message.to_addresses.join(", ")}
+            {Boolean(message.cc_addresses?.length) && `, cc ${message.cc_addresses?.join(", ")}`}
+          </span>
         </span>
         <span className="message-date muted">{new Date(message.created_at).toLocaleString()}</span>
       </button>

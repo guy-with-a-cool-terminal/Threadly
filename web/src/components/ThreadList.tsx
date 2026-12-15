@@ -1,11 +1,12 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Star, Archive, Trash2, MailOpen, Mail, X } from "lucide-react";
+import { Star, Archive, Trash2, MailOpen, Mail, Reply, X } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { Avatar } from "./Avatar";
 import { SafetyBadge } from "./SafetyNotice";
 import { Segmented } from "./Segmented";
+import "./conversation.css";
 import type { Folder } from "./InboxShell";
 import type { SafetyVerdict, Thread } from "../lib/types";
 
@@ -13,6 +14,9 @@ interface ThreadRow extends Thread {
   correspondent: string;
   // The worst verdict of any message in the thread.
   safety: SafetyVerdict | null;
+  messageCount: number;
+  // The latest message is one you sent.
+  lastIsMine: boolean;
 }
 
 async function fetchThreads(mailboxId: string, folder: Folder, search: string): Promise<ThreadRow[]> {
@@ -68,6 +72,8 @@ async function fetchThreads(mailboxId: string, folder: Folder, search: string): 
     .order("created_at", { ascending: false });
   const correspondentByThread = new Map<string, string>();
   const safetyByThread = new Map<string, SafetyVerdict>();
+  const countByThread = new Map<string, number>();
+  const lastDirection = new Map<string, string>();
   for (const m of (msgRows as {
     thread_id: string;
     from_address: string;
@@ -78,13 +84,17 @@ async function fetchThreads(mailboxId: string, folder: Folder, search: string): 
     if (m.safety_verdict === "likely_scam" || (m.safety_verdict === "suspicious" && !safetyByThread.has(m.thread_id))) {
       safetyByThread.set(m.thread_id, m.safety_verdict);
     }
+    countByThread.set(m.thread_id, (countByThread.get(m.thread_id) ?? 0) + 1);
     if (correspondentByThread.has(m.thread_id)) continue;
+    lastDirection.set(m.thread_id, m.direction);
     correspondentByThread.set(m.thread_id, m.direction === "inbound" ? m.from_address : m.to_addresses[0] ?? "?");
   }
   return threads.map((t) => ({
     ...t,
     correspondent: correspondentByThread.get(t.id) ?? "?",
     safety: safetyByThread.get(t.id) ?? null,
+    messageCount: countByThread.get(t.id) ?? 0,
+    lastIsMine: lastDirection.get(t.id) === "outbound",
   }));
 }
 
@@ -268,6 +278,7 @@ export function ThreadList({
                 <span className="thread-row-top">
                   <span className="thread-correspondent">
                     {t.correspondent}
+                    {t.messageCount > 1 && <span className="thread-count">{t.messageCount}</span>}
                     {t.starred && <Star className="star-icon" size={13} fill="currentColor" />}
                   </span>
                   <SafetyBadge verdict={t.safety} />
@@ -275,7 +286,10 @@ export function ThreadList({
                     {t.last_message_at ? new Date(t.last_message_at).toLocaleString() : ""}
                   </span>
                 </span>
-                <span className="thread-subject">{t.subject || "(no subject)"}</span>
+                <span className="thread-subject">
+                  {t.lastIsMine && <Reply className="thread-replied-icon" size={13} aria-label="You replied last" />}
+                  {t.subject || "(no subject)"}
+                </span>
               </span>
             </Link>
           </li>

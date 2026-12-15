@@ -1,12 +1,17 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Mail, MailOpen, Archive, ArchiveRestore, Ban, ShieldCheck, Star, Trash2, RotateCcw, ArrowLeft } from "lucide-react";
+import { Mail, MailOpen, Archive, ArchiveRestore, Ban, ShieldCheck, Star, Trash2, RotateCcw, ArrowLeft, Reply, Forward } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { deleteThreadForever } from "../lib/api";
 import { MessageView } from "./MessageView";
 import { Composer } from "./Composer";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { Message, Thread } from "../lib/types";
+import "./conversation.css";
+
+// Conversations up to this long open fully expanded; longer ones open with
+// just the latest exchange, the rest one click away.
+const EXPAND_ALL_UP_TO = 4;
 
 // "Re: " once, the way every mail client prefixes a reply.
 function replySubject(subject: string | null): string {
@@ -36,16 +41,24 @@ export function ThreadDetail({
   mailboxId,
   mailboxAddress,
   threadId,
+  focusMessageId,
   onClosed,
 }: {
   mailboxId: string;
   mailboxAddress: string;
   threadId: string;
+  // Opened from Sent: the specific message to expand and scroll to.
+  focusMessageId?: string;
   onClosed?: () => void;
 }) {
   const queryClient = useQueryClient();
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
-  const [forwarding, setForwarding] = useState(false);
+  const [composing, setComposing] = useState<"reply" | "forward" | null>(null);
+  const itemRefs = useRef(new Map<string, HTMLDivElement>());
+  const composerRef = useRef<HTMLDivElement>(null);
+  const openedRef = useRef(false);
+  // Set after sending, so the new message is scrolled to once it loads.
+  const scrollToNewest = useRef(false);
 
   const { data, isLoading } = useQuery({
     queryKey: ["thread", threadId],
@@ -57,8 +70,40 @@ export function ThreadDetail({
 
   useEffect(() => {
     if (!lastMessage) return;
-    setExpandedIds((prev) => (prev.has(lastMessage.id) ? prev : new Set(prev).add(lastMessage.id)));
+    const firstOpen = !openedRef.current;
+    openedRef.current = true;
+    setExpandedIds((prev) => {
+      const next = new Set(prev).add(lastMessage.id);
+      if (firstOpen) {
+        const initial = messages.length <= EXPAND_ALL_UP_TO ? messages : messages.slice(-2);
+        initial.forEach((m) => next.add(m.id));
+      }
+      return next;
+    });
+    if (scrollToNewest.current && !firstOpen) {
+      scrollToNewest.current = false;
+      scrollToMessage(lastMessage.id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lastMessage?.id]);
+
+  // Waits for the message to be loaded: just after sending, the cached
+  // conversation may not include it yet.
+  const focusLoaded = Boolean(focusMessageId) && messages.some((m) => m.id === focusMessageId);
+  useEffect(() => {
+    if (!focusMessageId || !focusLoaded) return;
+    setExpandedIds((prev) => new Set(prev).add(focusMessageId));
+    scrollToMessage(focusMessageId);
+  }, [focusMessageId, focusLoaded]);
+
+  useEffect(() => {
+    if (composing) composerRef.current?.scrollIntoView({ block: "nearest" });
+  }, [composing]);
+
+  // Next frame, once the message has been laid out at its expanded height.
+  function scrollToMessage(id: string) {
+    requestAnimationFrame(() => itemRefs.current.get(id)?.scrollIntoView({ block: "start" }));
+  }
 
   // Opening a thread marks it read - the same "you've seen this now"
   // convention every mailbox client uses.
@@ -145,6 +190,8 @@ export function ThreadDetail({
         .filter((addr) => addr.toLowerCase() !== selfAddress && addr.toLowerCase() !== replyTo.toLowerCase())
     : [];
 
+  const allExpanded = messages.every((m) => expandedIds.has(m.id));
+
   function handleDeleteForever() {
     deleteForever.reset();
     setConfirmingDelete(true);
@@ -227,32 +274,80 @@ export function ThreadDetail({
         )}
       </div>
 
-      <h2>{thread.subject || "(no subject)"}</h2>
+      <div className="conversation-head">
+        <h2>{thread.subject || "(no subject)"}</h2>
+        {messages.length > 1 && (
+          <div className="conversation-meta muted">
+            <span>{messages.length} messages</span>
+            <button
+              type="button"
+              className="conversation-toggle no-print"
+              onClick={() =>
+                setExpandedIds(new Set(allExpanded ? [lastMessage.id] : messages.map((m) => m.id)))
+              }
+            >
+              {allExpanded ? "Collapse" : "Expand all"}
+            </button>
+          </div>
+        )}
+      </div>
       <div className="message-list">
         {messages.map((m) => (
-          <MessageView key={m.id} message={m} expanded={expandedIds.has(m.id)} onToggle={() => toggle(m.id)} />
+          <div
+            key={m.id}
+            className={`conversation-item conversation-item-${m.direction}`}
+            ref={(el) => {
+              if (el) itemRefs.current.set(m.id, el);
+              else itemRefs.current.delete(m.id);
+            }}
+          >
+            <MessageView message={m} expanded={expandedIds.has(m.id)} onToggle={() => toggle(m.id)} />
+          </div>
         ))}
       </div>
 
-      {lastMessage && !forwarding && (
+      {lastMessage && !composing && (
+        <div className="conversation-actions no-print">
+          <button type="button" className="icon-label-button" onClick={() => setComposing("reply")}>
+            <Reply size={16} />
+            Reply
+          </button>
+          <button
+            type="button"
+            className="icon-label-button button-secondary"
+            onClick={() => setComposing("forward")}
+          >
+            <Forward size={16} />
+            Forward
+          </button>
+        </div>
+      )}
+      <div ref={composerRef}>
+      {lastMessage && composing === "reply" && (
         <Composer
           mailboxId={mailboxId}
           defaultTo={replyTo}
           defaultCc={replyAllCc.join(", ")}
           defaultSubject={replySubject(thread.subject)}
           inReplyToMessageId={lastMessage.id}
-          onForward={() => setForwarding(true)}
+          onForward={() => setComposing("forward")}
+          onDiscard={() => setComposing(null)}
+          onSent={() => {
+            scrollToNewest.current = true;
+            setComposing(null);
+          }}
         />
       )}
-      {lastMessage && forwarding && (
+      {lastMessage && composing === "forward" && (
         <Composer
           mailboxId={mailboxId}
           defaultSubject={thread.subject ? `Fwd: ${thread.subject}` : "Fwd:"}
           forwardBody={lastMessage.body_text ?? ""}
-          onSent={() => setForwarding(false)}
-          onDiscard={() => setForwarding(false)}
+          onSent={() => setComposing(null)}
+          onDiscard={() => setComposing(null)}
         />
       )}
+      </div>
       <ConfirmDialog
         open={confirmingDelete}
         title="Delete forever?"

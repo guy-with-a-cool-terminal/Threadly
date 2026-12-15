@@ -106,7 +106,15 @@ export function Composer({
       invalidateDrafts();
       queryClient.invalidateQueries({ queryKey: ["threads", mailboxId] });
       queryClient.invalidateQueries({ queryKey: ["sent-messages", mailboxId] });
+      // Without this the open conversation kept showing its cached copy,
+      // with the reply you just sent missing.
+      queryClient.invalidateQueries({ queryKey: ["thread"] });
       onSent?.();
+    },
+    onError: () => {
+      // A failed send is recorded in the conversation too, marked "failed".
+      queryClient.invalidateQueries({ queryKey: ["sent-messages", mailboxId] });
+      queryClient.invalidateQueries({ queryKey: ["thread"] });
     },
   });
 
@@ -310,6 +318,20 @@ export function Composer({
           >
             <Forward size={18} />
           </button>
+        )}
+        {isReply && onDiscard && (
+          <div className="composer-actions-end">
+            <button
+              type="button"
+              onClick={onDiscard}
+              disabled={send.isPending}
+              className="icon-button icon-button-danger"
+              title="Discard reply"
+              aria-label="Discard reply"
+            >
+              <Trash2 size={18} />
+            </button>
+          </div>
         )}
         {canSaveOrDiscard && (
           <div className="composer-actions-end">

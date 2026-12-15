@@ -18,11 +18,11 @@ async function fetchSent(mailboxId: string): Promise<Message[]> {
 export function SentList({
   mailboxId,
   basePath,
-  selectedThreadId,
+  selectedMessageId,
 }: {
   mailboxId: string;
   basePath: string;
-  selectedThreadId?: string;
+  selectedMessageId?: string;
 }) {
   const { data: messages, isLoading } = useQuery({
     queryKey: ["sent-messages", mailboxId],
@@ -39,13 +39,13 @@ export function SentList({
         return (
           <li key={m.id}>
             <Link
-              to={`${basePath}?folder=sent&thread=${m.thread_id}`}
-              className={m.thread_id === selectedThreadId ? "thread-selected" : ""}
+              to={`${basePath}?folder=sent&thread=${m.thread_id}&message=${m.id}`}
+              className={m.id === selectedMessageId ? "thread-selected" : ""}
             >
               <Avatar label={recipient} />
               <span className="thread-row-main">
                 <span className="thread-row-top">
-                  <span className="thread-correspondent">{recipient}</span>
+                  <span className="thread-correspondent">To: {recipient}</span>
                   <span className="thread-date">{new Date(m.created_at).toLocaleString()}</span>
                 </span>
                 <span className="thread-subject">

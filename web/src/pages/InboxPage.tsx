@@ -38,6 +38,7 @@ export function InboxPage() {
   const composing = searchParams.get("compose") === "1";
   const draftIdParam = searchParams.get("draft");
   const threadIdParam = searchParams.get("thread");
+  const messageIdParam = searchParams.get("message");
 
   const { data: routedMailbox, isLoading: mailboxLoading } = useQuery({
     queryKey: ["mailbox", routeMailboxId],
@@ -112,7 +113,7 @@ export function InboxPage() {
       <div className={`mail-split ${composing || threadIdParam ? "has-selection" : ""}`}>
         <div className="mail-split-list">
           {folder === "sent" ? (
-            <SentList mailboxId={mailbox.id} basePath={basePath} selectedThreadId={threadIdParam ?? undefined} />
+            <SentList mailboxId={mailbox.id} basePath={basePath} selectedMessageId={messageIdParam ?? undefined} />
           ) : folder === "drafts" ? (
             <DraftList mailboxId={mailbox.id} onOpen={openDraft} />
           ) : (
@@ -155,6 +156,7 @@ export function InboxPage() {
               mailboxId={mailbox.id}
               mailboxAddress={mailbox.address}
               threadId={threadIdParam}
+              focusMessageId={messageIdParam ?? undefined}
               onClosed={closeThread}
             />
           ) : (

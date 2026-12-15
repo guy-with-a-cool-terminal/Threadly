@@ -1,0 +1,76 @@
+/* Conversation view: received mail sits left, your replies are inset from
+   the left, so the back and forth reads at a glance. */
+.conversation-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.conversation-head h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.conversation-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.conversation-toggle {
+  padding: 0.2rem 0.6rem;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: inherit;
+}
+
+.conversation-item {
+  min-width: 0;
+  scroll-margin-top: 1rem;
+}
+
+.conversation-item-outbound {
+  margin-left: 2.5rem;
+}
+
+.conversation-item .message-header-main,
+.conversation-item .message-header-to {
+  overflow-wrap: anywhere;
+}
+
+.badge-sent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+}
+
+.conversation-actions {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.thread-count {
+  margin-left: 0.35rem;
+  color: var(--muted);
+  font-size: 0.82em;
+  font-weight: 500;
+}
+
+.thread-replied-icon {
+  margin-right: 0.3rem;
+  vertical-align: -2px;
+}
+
+@media (max-width: 720px) {
+  .conversation-item-outbound {
+    margin-left: 1rem;
+  }
+}
