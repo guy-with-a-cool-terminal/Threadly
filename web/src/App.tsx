@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from "./lib/useAuth";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { InstallPrompt } from "./components/InstallPrompt";
 import { LoginPage } from "./pages/LoginPage";
+import { LandingPage } from "./pages/LandingPage";
 import { InboxPage } from "./pages/InboxPage";
 import { ThreadPage } from "./pages/ThreadPage";
 import { AdminPage } from "./pages/AdminPage";
@@ -14,8 +15,8 @@ import { AdminAdminsPage } from "./pages/AdminAdminsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { MissingConfigScreen } from "./pages/MissingConfigScreen";
 
-// Where "/" and any unmatched path should land, based on what kind of
-// account is signed in. A plain mailbox user goes to their inbox; an
+// "/" is the marketing page for signed-out visitors. Signed-in users land
+// where their account belongs instead. A plain mailbox user goes to their inbox; an
 // admin-only account (no mailboxes row of their own - admins are
 // cross-client, not tied to one inbox) goes to the admin view instead,
 // since sending them to /inbox would just hang waiting for a mailbox that
@@ -23,7 +24,7 @@ import { MissingConfigScreen } from "./pages/MissingConfigScreen";
 function RootRedirect() {
   const { loading, session, mailbox, isAdmin } = useAuth();
   if (loading) return <div className="centered">Loading…</div>;
-  if (!session) return <Navigate to="/login" replace />;
+  if (!session) return <LandingPage />;
   if (mailbox) return <Navigate to="/inbox" replace />;
   if (isAdmin) return <Navigate to="/admin" replace />;
   return <Navigate to="/inbox" replace />;
@@ -57,7 +58,7 @@ export function App() {
         </Route>
 
         <Route path="/" element={<RootRedirect />} />
-        <Route path="*" element={<RootRedirect />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AuthProvider>
   );

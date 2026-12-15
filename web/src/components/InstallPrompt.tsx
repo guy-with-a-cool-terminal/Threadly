@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { Download, Share, X } from "lucide-react";
+import { useAuth } from "../lib/useAuth";
 
 const DISMISS_KEY = "threadly-install-dismissed-at";
 const DISMISS_DAYS = 14;
@@ -37,6 +39,8 @@ function wasDismissedRecently(): boolean {
 // API at all - the only way to install there is the manual Share -> Add to
 // Home Screen flow, so that's all we can do is point at it.
 export function InstallPrompt() {
+  const { pathname } = useLocation();
+  const { session } = useAuth();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showIOSHint, setShowIOSHint] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -73,6 +77,9 @@ export function InstallPrompt() {
   }
 
   if (dismissed || (!deferredPrompt && !showIOSHint)) return null;
+  // Signed-out "/" is the marketing page: visitors there aren't users yet,
+  // so don't ask them to install the app.
+  if (pathname === "/" && !session) return null;
 
   return (
     <div className="install-banner">

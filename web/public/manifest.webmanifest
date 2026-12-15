@@ -2,7 +2,7 @@
   "name": "Threadly",
   "short_name": "Threadly",
   "description": "Threadly is a fast, focused email client for reading and organizing your inbox.",
-  "start_url": "/",
+  "start_url": "/inbox",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#157f3c",

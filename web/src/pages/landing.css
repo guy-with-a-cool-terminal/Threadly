@@ -1,0 +1,768 @@
+/* Marketing page. Built on the app's own tokens (styles.css), so it is
+   light by default and follows the same Light / Dark choice as the app.
+   Everything is scoped under .landing so none of it leaks into the app.
+   Flat color, hairline rules and left-aligned text, with one product
+   illustration in the hero. No gradient text, glows or scroll animations. */
+.landing {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.landing a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.lp-container {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding-inline: 1.5rem;
+}
+
+/* Nav */
+.lp-nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.lp-nav-inner {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  height: 60px;
+}
+
+.lp-nav-links {
+  display: flex;
+  gap: 1.5rem;
+  margin-left: 1rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.lp-nav-links a {
+  transition: color 0.15s ease;
+}
+
+.lp-nav-links a:hover {
+  color: var(--text);
+}
+
+.lp-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* Buttons: one flat primary, everything else outline or text. */
+.lp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 1rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.lp-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.landing .lp-btn-primary {
+  background: var(--text);
+  color: var(--bg);
+}
+
+.landing .lp-btn-primary:hover {
+  background: var(--muted);
+}
+
+.landing .lp-btn-outline {
+  border-color: var(--border);
+  color: var(--text);
+}
+
+.landing .lp-btn-outline:hover {
+  border-color: var(--muted);
+}
+
+.landing .lp-btn-text {
+  color: var(--muted);
+}
+
+.landing .lp-btn-text:hover {
+  color: var(--text);
+}
+
+.lp-btn-lg {
+  height: 44px;
+  padding: 0 1.25rem;
+  font-size: 0.95rem;
+}
+
+/* Hero */
+.lp-hero {
+  padding-block: clamp(3.5rem, 9vw, 6rem) clamp(3rem, 7vw, 5rem);
+}
+
+.lp-h1 {
+  max-width: 17ch;
+  margin: 0;
+  font-size: clamp(2.4rem, 6.5vw, 4.25rem);
+  line-height: 1.05;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+
+.lp-lead {
+  max-width: 38rem;
+  margin: 1.5rem 0 0;
+  font-size: clamp(1rem, 2vw, 1.15rem);
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.lp-cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+/* Hero illustration: the inbox layout drawn with the app's tokens, set on
+   a flat tinted panel so it reads as product, not decoration. */
+.lp-hero-art {
+  margin-top: clamp(3rem, 7vw, 4.5rem);
+}
+
+.lp-app {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 24px 48px -24px rgba(0, 0, 0, 0.22);
+  font-size: 0.8rem;
+  color: var(--text);
+}
+
+.lp-app-bar {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 0.85rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.lp-app-dots {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.lp-app-dots span {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.lp-app-url {
+  margin: 0 auto;
+  padding: 0.15rem 0.9rem;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.lp-app-body {
+  display: grid;
+  grid-template-columns: 190px 310px 1fr;
+  min-height: 400px;
+  text-align: left;
+}
+
+.lp-app-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.9rem 0.7rem;
+  border-right: 1px solid var(--border);
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.lp-app-compose {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-bottom: 0.7rem;
+  padding: 0.5rem;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.lp-app-folder {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+}
+
+.lp-app-folder.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.lp-app-count {
+  margin-left: auto;
+  font-size: 0.7rem;
+}
+
+.lp-app-account {
+  margin-top: auto;
+  padding: 0.6rem 0.6rem 0;
+  border-top: 1px solid var(--border);
+  font-size: 0.7rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lp-app-list {
+  border-right: 1px solid var(--border);
+  min-width: 0;
+}
+
+.lp-app-search {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.7rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.lp-app-thread {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.75rem 0.85rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.lp-app-thread.is-active {
+  background: var(--accent-soft);
+}
+
+.lp-app-thread-text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.lp-app-thread-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.lp-app-avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+.lp-app-thread.is-active .lp-app-avatar,
+.lp-app-meta .lp-app-avatar {
+  background: var(--accent);
+  color: #fff;
+}
+
+.lp-app-time {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+}
+
+.lp-app-snippet {
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lp-app-strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.lp-app-read {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.2rem 1.4rem;
+  min-width: 0;
+}
+
+.lp-app-subject {
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.lp-app-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.lp-app-meta .lp-app-time {
+  margin-left: auto;
+}
+
+.lp-app-message {
+  margin: 0;
+  line-height: 1.6;
+  color: var(--text);
+}
+
+.lp-app-attach {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: flex-start;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+.lp-app-reply {
+  margin-top: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.lp-app-reply-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.8rem;
+  background: var(--surface-muted);
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.lp-app-reply-row {
+  padding: 0.5rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.lp-app-reply-row span {
+  display: inline-block;
+  width: 2.5rem;
+  color: var(--muted);
+}
+
+.lp-app-reply-body {
+  padding: 0.6rem 0.8rem 1.4rem;
+  color: var(--muted);
+}
+
+/* Sections */
+.lp-section {
+  padding-block: clamp(3.5rem, 8vw, 5.5rem);
+  border-top: 1px solid var(--border);
+}
+
+.lp-h2 {
+  max-width: 24ch;
+  margin: 0;
+  font-size: clamp(1.7rem, 3.8vw, 2.4rem);
+  line-height: 1.15;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+.lp-sub {
+  max-width: 40rem;
+  margin: 1rem 0 0;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+/* What's included: a two-column list with a rule above each item, no
+   icons or cards. */
+.lp-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 2.25rem 3rem;
+  margin: 2.75rem 0 0;
+}
+
+.lp-list-item {
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+}
+
+.lp-list dt {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.lp-list dt svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.lp-list dd {
+  margin: 0.45rem 0 0;
+  max-width: 34rem;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+/* Setup: steps on a vertical line with plain markers, next to the records
+   table. The order comes from the line, not from numbers. */
+.lp-setup {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 3rem;
+  align-items: start;
+  margin-top: 2.75rem;
+}
+
+.lp-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--border);
+}
+
+.lp-steps li {
+  position: relative;
+  padding: 0 0 1.75rem 1.5rem;
+}
+
+.lp-steps li:last-child {
+  padding-bottom: 0;
+}
+
+.lp-steps li::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 0.4rem;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--bg);
+  border: 1px solid var(--muted);
+}
+
+.lp-steps h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.lp-steps p {
+  margin: 0.35rem 0 0;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.lp-records {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.lp-records figcaption {
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-muted);
+}
+
+.lp-records-scroll {
+  overflow-x: auto;
+}
+
+.lp-records table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+.lp-records th,
+.lp-records td {
+  padding: 0.7rem 1rem;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--border);
+}
+
+.lp-records tr:last-child td {
+  border-bottom: none;
+}
+
+.lp-records th {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.lp-records td {
+  color: var(--text);
+}
+
+.lp-records-value {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted) !important;
+}
+
+.lp-records-ok {
+  color: var(--accent) !important;
+}
+
+/* Pricing */
+.lp-pricing {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 3rem;
+  align-items: start;
+}
+
+.lp-ticks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lp-ticks li {
+  position: relative;
+  padding: 0.85rem 0 0.85rem 1.6rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.lp-ticks li:first-child {
+  border-top: 1px solid var(--border);
+}
+
+/* A drawn check, so the list needs no icon font. */
+.lp-ticks li::before {
+  content: "";
+  position: absolute;
+  left: 0.15rem;
+  top: 1.15rem;
+  width: 0.6rem;
+  height: 0.32rem;
+  border-left: 2px solid var(--accent);
+  border-bottom: 2px solid var(--accent);
+  transform: rotate(-45deg);
+}
+
+/* FAQ */
+.lp-faq-wrap {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 3rem;
+}
+
+.lp-faq details {
+  border-bottom: 1px solid var(--border);
+}
+
+.lp-faq details:first-child {
+  border-top: 1px solid var(--border);
+}
+
+.lp-faq summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.1rem 0;
+  font-weight: 500;
+  cursor: pointer;
+  list-style: none;
+  transition: color 0.15s ease;
+}
+
+.lp-faq summary:hover {
+  color: var(--accent);
+}
+
+.lp-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.lp-faq summary::after {
+  content: "+";
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  font-weight: 300;
+  color: var(--muted);
+  transition: transform 0.2s ease;
+}
+
+.lp-faq details[open] summary::after {
+  transform: rotate(45deg);
+}
+
+.lp-faq summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.lp-faq details p {
+  margin: 0 0 1.1rem;
+  max-width: 36rem;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+/* Footer */
+.lp-footer {
+  border-top: 1px solid var(--border);
+  padding-block: 2rem calc(2rem + env(safe-area-inset-bottom, 0px));
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+.lp-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+}
+
+.lp-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+}
+
+.lp-footer-links a {
+  transition: color 0.15s ease;
+}
+
+.lp-footer-links a:hover {
+  color: var(--text);
+}
+
+.lp-footer-copy {
+  margin-left: auto;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .lp-nav-links {
+    display: none;
+  }
+
+  .lp-app-body {
+    grid-template-columns: 260px 1fr;
+  }
+
+  .lp-app-side {
+    display: none;
+  }
+
+  .lp-setup,
+  .lp-pricing,
+  .lp-faq-wrap {
+    grid-template-columns: 1fr;
+    gap: 2.25rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .lp-container {
+    padding-inline: 1rem;
+  }
+
+  .lp-hide-sm {
+    display: none;
+  }
+
+  .lp-list {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  .lp-app-body {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .lp-app-list {
+    border-right: none;
+  }
+
+  .lp-app-read {
+    display: none;
+  }
+
+  .lp-cta-row .lp-btn {
+    flex: 1 1 100%;
+  }
+
+  .lp-footer-copy {
+    margin-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing *,
+  .landing *::before,
+  .landing *::after {
+    transition: none !important;
+  }
+}
