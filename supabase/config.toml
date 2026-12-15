@@ -1,6 +1,8 @@
 # Supabase local dev config. Run `supabase init` once linked if the CLI
 # wants to regenerate this with a project_id; this file is a starting point.
 
+project_id = "emailservice"
+
 [api]
 enabled = true
 port = 54321
