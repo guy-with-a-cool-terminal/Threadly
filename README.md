@@ -55,6 +55,15 @@ provisioning/updates are admin-only.
   fetches the full body + attachments, threads it (by In-Reply-To/References,
   falling back to subject match), stores it. Registered once per Resend
   account via a `?account=<label>` query param.
+- **Scam check** (`_shared/safety.ts` rules, `_shared/safetyCheck.ts`
+  lookups) - runs on every inbound email before it is stored and saves a
+  verdict (`ok`, `suspicious`, `likely_scam`) with plain-language reasons.
+  Advisory only: it never deletes, hides or moves mail, and if it fails the
+  email is stored unchecked. It sends nothing but the sender's domain name
+  to an outside service (rdap.org, for the registration date). Tests:
+  `deno test --no-lock --node-modules-dir=none supabase/functions/_shared/`.
+- **supabase/functions/check-message/** - runs the same check on demand for
+  a message that has no verdict yet. Mailbox owner or admin only.
 - **supabase/functions/send-email/** - sends a new message or reply as the
   caller's mailbox, via the Resend account that owns the domain; records the
   outbound message and its attachments locally.
@@ -109,7 +118,8 @@ Postgres. What hasn't been exercised: an actual Resend webhook hitting
 
 1. Create the Supabase project, `npx supabase link --project-ref <ref>`,
    `npx supabase db push`.
-2. `npx supabase functions deploy inbound-email send-email add-domain provision-mailbox manage-resend-accounts manage-admins`.
+2. `npx supabase functions deploy inbound-email send-email add-domain provision-mailbox manage-resend-accounts manage-admins delete-thread-forever check-message`.
+   Always push migrations before functions, and functions before `web/`.
    No function secrets to set - `SUPABASE_URL` / `SUPABASE_ANON_KEY` /
    `SUPABASE_SERVICE_ROLE_KEY` are auto-injected, and Resend keys live in
    the database, not env vars.

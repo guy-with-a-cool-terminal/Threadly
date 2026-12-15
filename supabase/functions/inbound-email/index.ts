@@ -23,6 +23,7 @@ import { resendClientFor, webhookSecretFor } from "../_shared/resend.ts";
 import { verifySvixSignature } from "../_shared/verifySvixSignature.ts";
 import { findOrCreateThreadForInbound } from "../_shared/threading.ts";
 import { storeAttachment } from "../_shared/attachments.ts";
+import { runSafetyCheck } from "../_shared/safetyCheck.ts";
 
 Deno.serve(async (req: Request) => {
   if (req.method !== "POST") {
@@ -128,6 +129,16 @@ Deno.serve(async (req: Request) => {
     const inReplyToHeader = headers["in-reply-to"] ?? null;
     const referencesHeader = headers["references"] ?? null;
 
+    // Runs before the insert so the verdict is there the moment the message
+    // shows up. Never throws; on failure the message is stored unchecked.
+    const safety = await runSafetyCheck(db, {
+      mailboxId: mailbox.id,
+      // deno-lint-ignore no-explicit-any
+      ownDomain: (mailbox.domains as any)?.domain_name ?? mailbox.address.split("@")[1],
+      email: full,
+      inReplyToHeader,
+    });
+
     const threadId = await findOrCreateThreadForInbound(db, {
       mailboxId: mailbox.id,
       subject: data.subject ?? null,
@@ -153,6 +164,7 @@ Deno.serve(async (req: Request) => {
         references_header: referencesHeader,
         resend_message_id: data.email_id,
         status: "received",
+        ...safety,
       })
       .select("id")
       .single();

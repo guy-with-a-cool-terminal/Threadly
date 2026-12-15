@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "./supabaseClient";
+import type { SafetyVerdict } from "./types";
 
 // supabase.functions.invoke() only throws a generic "Edge Function returned
 // a non-2xx status code" FunctionsHttpError by default - the actual
@@ -138,6 +139,11 @@ export async function revokeAdmin(authUserId: string) {
 
 export async function deleteThreadForever(threadId: string) {
   return invokeFunction<{ ok: true }>("delete-thread-forever", { threadId });
+}
+
+// Runs the scam check on a received message that has no verdict yet.
+export async function checkMessage(messageId: string) {
+  return invokeFunction<{ ok: true; verdict: SafetyVerdict }>("check-message", { messageId });
 }
 
 // Updates the caller's own mailbox signature via a security definer

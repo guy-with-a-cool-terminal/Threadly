@@ -15,6 +15,7 @@ import { supabase } from "../lib/supabaseClient";
 import { splitQuotedHtml, splitQuotedText } from "../lib/quoteSplit";
 import { formatBytes } from "../lib/format";
 import { Avatar } from "./Avatar";
+import { SafetyBadge, SafetyNotice } from "./SafetyNotice";
 import type { Attachment, Message } from "../lib/types";
 
 async function fetchAttachments(messageId: string): Promise<Attachment[]> {
@@ -94,6 +95,7 @@ export function MessageView({
         <Avatar label={avatarLabel} />
         <span className="message-row-sender">{sender}</span>
         <span className="message-row-snippet">{snippetFor(message) || "(no content)"}</span>
+        <SafetyBadge verdict={message.safety_verdict} />
         {message.status === "failed" && <span className="badge badge-failed">failed</span>}
         <span className="thread-date">{new Date(message.created_at).toLocaleDateString()}</span>
       </button>
@@ -142,6 +144,8 @@ export function MessageView({
           <Code size={16} />
         </button>
       </div>
+
+      <SafetyNotice message={message} />
 
       {isHtml ? (
         // Email HTML is untrusted content from the open internet - always

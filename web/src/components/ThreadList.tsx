@@ -4,12 +4,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Star, Archive, Trash2, MailOpen, Mail, X } from "lucide-react";
 import { supabase } from "../lib/supabaseClient";
 import { Avatar } from "./Avatar";
+import { SafetyBadge } from "./SafetyNotice";
 import { Segmented } from "./Segmented";
 import type { Folder } from "./InboxShell";
-import type { Thread } from "../lib/types";
+import type { SafetyVerdict, Thread } from "../lib/types";
 
 interface ThreadRow extends Thread {
   correspondent: string;
+  // The worst verdict of any message in the thread.
+  safety: SafetyVerdict | null;
 }
 
 async function fetchThreads(mailboxId: string, folder: Folder, search: string): Promise<ThreadRow[]> {
@@ -57,18 +60,32 @@ async function fetchThreads(mailboxId: string, folder: Folder, search: string): 
   // query string for the latest-per-group row.
   const { data: msgRows } = await supabase
     .from("messages")
-    .select("thread_id, from_address, to_addresses, direction")
+    .select("thread_id, from_address, to_addresses, direction, safety_verdict")
     .in(
       "thread_id",
       threads.map((t) => t.id),
     )
     .order("created_at", { ascending: false });
   const correspondentByThread = new Map<string, string>();
-  for (const m of (msgRows as { thread_id: string; from_address: string; to_addresses: string[]; direction: string }[]) ?? []) {
+  const safetyByThread = new Map<string, SafetyVerdict>();
+  for (const m of (msgRows as {
+    thread_id: string;
+    from_address: string;
+    to_addresses: string[];
+    direction: string;
+    safety_verdict: SafetyVerdict | null;
+  }[]) ?? []) {
+    if (m.safety_verdict === "likely_scam" || (m.safety_verdict === "suspicious" && !safetyByThread.has(m.thread_id))) {
+      safetyByThread.set(m.thread_id, m.safety_verdict);
+    }
     if (correspondentByThread.has(m.thread_id)) continue;
     correspondentByThread.set(m.thread_id, m.direction === "inbound" ? m.from_address : m.to_addresses[0] ?? "?");
   }
-  return threads.map((t) => ({ ...t, correspondent: correspondentByThread.get(t.id) ?? "?" }));
+  return threads.map((t) => ({
+    ...t,
+    correspondent: correspondentByThread.get(t.id) ?? "?",
+    safety: safetyByThread.get(t.id) ?? null,
+  }));
 }
 
 type View = "all" | "unread" | "starred";
@@ -253,6 +270,7 @@ export function ThreadList({
                     {t.correspondent}
                     {t.starred && <Star className="star-icon" size={13} fill="currentColor" />}
                   </span>
+                  <SafetyBadge verdict={t.safety} />
                   <span className="thread-date">
                     {t.last_message_at ? new Date(t.last_message_at).toLocaleString() : ""}
                   </span>

@@ -46,6 +46,8 @@ export interface Thread {
   starred: boolean;
 }
 
+export type SafetyVerdict = "ok" | "suspicious" | "likely_scam";
+
 export interface Message {
   id: string;
   thread_id: string;
@@ -63,6 +65,11 @@ export interface Message {
   references_header: string | null;
   resend_message_id: string | null;
   status: "received" | "queued" | "sent" | "failed";
+  // Null verdict = not checked (see 20261215000000_message_safety.sql).
+  safety_verdict: SafetyVerdict | null;
+  safety_reasons: { code: string; text: string }[] | null;
+  safety_auth: { spf: string | null; dkim: string | null; dmarc: string | null; aligned: boolean } | null;
+  reply_to_addresses: string[] | null;
   created_at: string;
 }
 
