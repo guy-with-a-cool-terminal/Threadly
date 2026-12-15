@@ -1,4 +1,5 @@
-import { Link } from "react-router-dom";
+import { useEffect } from "react";
+import { Link, useLocation } from "react-router-dom";
 import {
   Archive,
   AtSign,
@@ -10,67 +11,94 @@ import {
   Reply,
   Search,
   Send,
+  ShieldAlert,
   Smartphone,
   Star,
   Zap,
 } from "lucide-react";
 import { Logo } from "../components/Logo";
 import { ThemeToggle } from "../components/ThemeToggle";
+import { CONTACT_EMAIL, PRICE_KES, PRICE_NOTE, getStartedHref, getStartedLabel } from "../lib/site";
 import "./landing.css";
 
-// Where "Get started" and the footer point. Confirm this address exists
-// before shipping; it is the only way a prospect can reach us from here.
-const CONTACT_EMAIL = "hello@threadly.co.ke";
-// Matches the schema default for mailboxes.monthly_fee_kes.
-const PRICE_KES = 500;
+// Copy follows the research in reports/ (kept out of git): Kenyan buyers say
+// "official email" and "company email", worry about looking like a scam,
+// about dollar billing on a card, and about mail landing in spam. Local
+// hosts are far cheaper per mailbox, so this page sells the setup and the
+// result, not the price.
 
-const contactHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Business email with Threadly")}`;
+const price = PRICE_KES.toLocaleString("en-KE");
+
+const REASONS = [
+  {
+    title: "Customers know it's really you",
+    text: "A message from sales@yourbusiness.co.ke reads as your business. The same message from a free Gmail address makes people wonder if it's a scam.",
+  },
+  {
+    title: "Your mail reaches the inbox",
+    text: "We set up SPF, DKIM and DMARC, the records other mail services check before they trust a message. Skipping them is the usual reason business mail ends up in spam.",
+  },
+  {
+    title: "The address stays with the business",
+    text: "Mailboxes belong to your company, not to one person. When someone leaves, the address and its mail stay where they are.",
+  },
+];
 
 const INCLUDED = [
   {
     icon: AtSign,
-    title: "An address on your domain",
-    text: "Send and receive as you@yourbusiness.co.ke, so customers see your business name instead of a free webmail address.",
+    title: "Addresses on your domain",
+    text: "One for each person, like jane@yourbusiness.co.ke, or shared ones like sales@ and info@.",
+  },
+  {
+    icon: ShieldAlert,
+    title: "Scam warnings",
+    text: "Incoming mail is checked for common fraud signs, like a sender pretending to be a company they are not. Risky messages get a clear warning before you reply or pay.",
   },
   {
     icon: MessagesSquare,
-    title: "Replies kept together",
-    text: "Each reply is grouped with the message it answers, so a whole back-and-forth reads top to bottom on one screen.",
+    title: "Conversations kept together",
+    text: "Replies are grouped with the message they answer, so a whole back-and-forth reads top to bottom.",
   },
   {
     icon: Zap,
-    title: "New mail without refreshing",
-    text: "Messages appear in the open inbox as they arrive. There is no sync button and nothing to wait for.",
+    title: "New mail appears on its own",
+    text: "Messages show up in the open inbox as they arrive. There is nothing to refresh.",
   },
   {
     icon: Search,
-    title: "Search and folders",
-    text: "Search every conversation, star what matters, and move the rest to archive, spam or trash.",
-  },
-  {
-    icon: PenLine,
-    title: "Drafts, signatures and attachments",
-    text: "Save a message and finish it later, set a signature once, and attach files to anything you send.",
+    title: "Search, folders and drafts",
+    text: "Find any conversation, star what matters, save a draft for later and set your signature once.",
   },
   {
     icon: Smartphone,
-    title: "Works on your phone",
-    text: "Open Threadly in your phone's browser, or add it to the home screen on iPhone or Android so it opens full screen.",
+    title: "Made for your phone",
+    text: "Open it in your phone's browser, or add it to your home screen on Android or iPhone. No app to install.",
   },
 ];
 
+const COMPARE = {
+  columns: ["Threadly", "Google Workspace or Microsoft 365, bought direct", "Email from a web hosting package"],
+  rows: [
+    { label: "Who sets up your domain", cells: ["We do", "You do", "Usually you, from instructions"] },
+    { label: "Billed in", cells: ["Kenya shillings", "US dollars, on a card", "Kenya shillings"] },
+    { label: "Price per mailbox", cells: [`KES ${price} a month`, "From about USD 6 to 7 a month", "Often bundled with hosting"] },
+    { label: "Inbox", cells: ["Threaded inbox built for phones", "Gmail or Outlook", "Basic webmail"] },
+  ],
+};
+
 const SETUP_STEPS = [
   {
-    title: "Tell us your domain",
-    text: "Send us the domain you already own. If you don't have one yet, we'll tell you where to register it.",
+    title: "Send us your domain",
+    text: "Tell us the domain you already own and who needs an address. No domain yet? We'll tell you where to register one.",
   },
   {
-    title: "We add and verify the records",
-    text: "We put the mail records on your domain and wait for them to verify before anyone sends a message.",
+    title: "We set up and test the records",
+    text: "We add the mail records to your domain and wait until every one checks out before any mail is sent.",
   },
   {
     title: "Your team signs in",
-    text: "Each person gets their own login and mailbox. They open Threadly in a browser and start writing.",
+    text: "Each person gets their own login. They open Threadly in a browser or on their phone and start sending.",
   },
 ];
 
@@ -81,26 +109,38 @@ const DNS_RECORDS = [
   { type: "TXT", name: "_dmarc", value: "v=DMARC1; p=none;" },
 ];
 
-const FAQS = [
+export const FAQS = [
   {
     q: "Do I need to be technical?",
-    a: "No. We add the DNS records and verify the domain. All you do is sign in.",
+    a: "No. We add the records to your domain and check they work. All your team does is sign in.",
   },
   {
-    q: "Can I keep the domain I already have?",
-    a: "Yes. Threadly works with the domain you already own, whether it ends in .co.ke, .com or something else.",
+    q: "Can I use the domain I already have?",
+    a: "Yes. Threadly works with the domain you already own, whether it ends in .co.ke, .com or something else. It stays registered to you.",
   },
   {
     q: "Will my website keep working?",
-    a: "Yes. Email records sit next to your website's records. Your site stays where it is.",
+    a: "Yes. Mail records sit alongside your website's records. Your site stays exactly where it is.",
+  },
+  {
+    q: "Will my emails go to spam?",
+    a: "We set up SPF, DKIM and DMARC on every domain, which is what mail services like Gmail and Outlook check first. No provider can promise every message lands in the inbox, but missing records are the most common cause of spam, and you won't have that problem.",
+  },
+  {
+    q: "What happens when someone leaves the company?",
+    a: "The mailbox belongs to your business. Tell us and we'll reset the password, so the address and its mail stay with you.",
+  },
+  {
+    q: "Why a monthly price instead of a one-time setup fee?",
+    a: "Setup is included, so there is nothing to pay up front. The monthly price covers keeping your mail running: storing and delivering it, keeping your domain's records working, checking incoming mail for scams, and someone to ask when you need help.",
   },
   {
     q: "How many mailboxes can I have?",
-    a: `As many as your team needs. Each one has its own login and costs KES ${PRICE_KES} a month.`,
+    a: `As many as you need. Each person gets their own login, and each mailbox is KES ${price} a month.`,
   },
   {
     q: "Can other businesses on Threadly see my mail?",
-    a: "No. Every mailbox is tied to its own login, and the database only returns mail to the mailbox it belongs to.",
+    a: "No. Each mailbox has its own login, and mail is only ever returned to the mailbox it belongs to.",
   },
 ];
 
@@ -199,6 +239,14 @@ function InboxIllustration() {
 
 export function LandingPage() {
   const year = new Date().getFullYear();
+  const { hash } = useLocation();
+
+  // Links like /#pricing (from the sign-in page) arrive before the page has
+  // rendered, so the browser can't scroll to the section by itself.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash]);
+
   return (
     <div className="landing">
       <header className="lp-nav">
@@ -207,16 +255,16 @@ export function LandingPage() {
             <Logo compact />
           </Link>
           <nav className="lp-nav-links" aria-label="Sections">
-            <a href="#included">What's included</a>
-            <a href="#setup">Setup</a>
+            <a href="#included">What you get</a>
+            <a href="#compare">Compare</a>
             <a href="#pricing">Pricing</a>
-            <a href="#faq">FAQ</a>
+            <a href="#faq">Questions</a>
           </nav>
           <div className="lp-nav-actions">
             <Link to="/login" className="lp-btn lp-btn-text">
               Sign in
             </Link>
-            <a href={contactHref} className="lp-btn lp-btn-primary lp-hide-sm">
+            <a href={getStartedHref} className="lp-btn lp-btn-primary lp-hide-sm">
               Get started
             </a>
           </div>
@@ -226,23 +274,40 @@ export function LandingPage() {
       <main>
         <section className="lp-hero">
           <div className="lp-container">
-            <h1 className="lp-h1">Business email on your own domain, set up for you.</h1>
+            <h1 className="lp-h1">Official email for your business, set up for you.</h1>
             <p className="lp-lead">
-              Threadly gives each person on your team an address like you@yourbusiness.co.ke and a clean inbox that
-              works in any browser and on your phone. We configure the domain. You start sending. KES {PRICE_KES} per
-              mailbox a month.
+              Get addresses like sales@yourbusiness.co.ke and an inbox that works on any phone. We connect your domain
+              and set up the records that keep your mail out of spam. KES {price} per mailbox a month, with setup
+              included.
             </p>
             <div className="lp-cta-row">
-              <a href={contactHref} className="lp-btn lp-btn-primary lp-btn-lg">
-                Get started
+              <a href={getStartedHref} className="lp-btn lp-btn-primary lp-btn-lg">
+                {getStartedLabel}
               </a>
               <Link to="/login" className="lp-btn lp-btn-outline lp-btn-lg">
                 Sign in to your inbox
               </Link>
             </div>
+            <p className="lp-hero-note">Keep your domain and your website. Billed in shillings, no dollar card needed.</p>
           </div>
           <div className="lp-container lp-hero-art">
             <InboxIllustration />
+          </div>
+        </section>
+
+        <section className="lp-section" aria-labelledby="why">
+          <div className="lp-container">
+            <h2 id="why" className="lp-h2">
+              Why use a business email address
+            </h2>
+            <div className="lp-reasons">
+              {REASONS.map((r) => (
+                <div key={r.title}>
+                  <h3>{r.title}</h3>
+                  <p>{r.text}</p>
+                </div>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -265,9 +330,9 @@ export function LandingPage() {
 
         <section id="setup" className="lp-section">
           <div className="lp-container">
-            <h2 className="lp-h2">We set up your domain's DNS for you</h2>
+            <h2 className="lp-h2">Business email setup, done for you</h2>
             <p className="lp-sub">
-              Email on your own domain needs MX, SPF, DKIM and DMARC records. Get them wrong and your messages land in
+              Email on your own domain needs MX, SPF, DKIM and DMARC records. Get one wrong and your messages land in
               spam or never arrive. We add every record, check that it verifies, and only then create your mailboxes.
             </p>
             <div className="lp-setup">
@@ -308,25 +373,63 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section id="compare" className="lp-section">
+          <div className="lp-container">
+            <h2 className="lp-h2">How Threadly compares</h2>
+            <p className="lp-sub">
+              Google and Microsoft make excellent email, and hosting packages are cheap. The difference is who does the
+              setup, and how you pay.
+            </p>
+            <div className="lp-compare-scroll">
+              <table className="lp-compare">
+                <thead>
+                  <tr>
+                    <td />
+                    {COMPARE.columns.map((c, i) => (
+                      <th key={c} scope="col" className={i === 0 ? "is-us" : undefined}>
+                        {c}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {COMPARE.rows.map((row) => (
+                    <tr key={row.label}>
+                      <th scope="row">{row.label}</th>
+                      {row.cells.map((cell, i) => (
+                        <td key={i} className={i === 0 ? "is-us" : undefined} data-label={COMPARE.columns[i]}>
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <section id="pricing" className="lp-section">
           <div className="lp-container lp-pricing">
             <div>
-              <h2 className="lp-h2">KES {PRICE_KES} per mailbox, per month</h2>
+              <h2 className="lp-h2">
+                KES {price} per mailbox, per month{PRICE_NOTE && <span className="lp-price-note">{PRICE_NOTE}</span>}
+              </h2>
               <p className="lp-sub">
-                One price for every mailbox, billed monthly. Add a mailbox when someone joins your team.
+                One price for every mailbox, with setup included. Add a mailbox when someone joins your team.
               </p>
               <div className="lp-cta-row">
-                <a href={contactHref} className="lp-btn lp-btn-primary lp-btn-lg">
-                  Get started
+                <a href={getStartedHref} className="lp-btn lp-btn-primary lp-btn-lg">
+                  {getStartedLabel}
                 </a>
               </div>
             </div>
             <ul className="lp-ticks" aria-label="Included in every mailbox">
               <li>Your own address on your domain</li>
               <li>Domain and DNS setup done for you</li>
+              <li>Scam warnings on incoming mail</li>
               <li>Threaded inbox, search and folders</li>
-              <li>Drafts, signatures and attachments</li>
-              <li>Use it in any browser or on your phone</li>
+              <li>Works in any browser and on your phone</li>
             </ul>
           </div>
         </section>
@@ -341,6 +444,18 @@ export function LandingPage() {
                   <p>{f.a}</p>
                 </details>
               ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="lp-section lp-final">
+          <div className="lp-container">
+            <h2 className="lp-h2">Ready for an address on your own domain?</h2>
+            <p className="lp-sub">Send us your domain and we'll take it from there.</p>
+            <div className="lp-cta-row">
+              <a href={getStartedHref} className="lp-btn lp-btn-primary lp-btn-lg">
+                {getStartedLabel}
+              </a>
             </div>
           </div>
         </section>

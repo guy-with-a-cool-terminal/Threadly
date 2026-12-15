@@ -1,13 +1,15 @@
 import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { App } from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { queryClient } from "./lib/queryClient";
+import { hasStoredSession } from "./lib/supabaseClient";
 import "./styles.css";
 
-createRoot(document.getElementById("root")!).render(
+const container = document.getElementById("root")!;
+const tree = (
   <StrictMode>
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -16,8 +18,19 @@ createRoot(document.getElementById("root")!).render(
         </BrowserRouter>
       </QueryClientProvider>
     </ErrorBoundary>
-  </StrictMode>,
+  </StrictMode>
 );
+
+// Only "/" ships prerendered HTML. Hydrate it for signed-out visitors (the
+// first render matches it exactly). A signed-in visitor is about to be
+// redirected, so render from scratch instead of hydrating a page they
+// won't see.
+if (container.firstElementChild && window.location.pathname === "/" && !hasStoredSession()) {
+  hydrateRoot(container, tree);
+} else {
+  container.textContent = "";
+  createRoot(container).render(tree);
+}
 
 // Register the service worker so the app satisfies PWA installability
 // criteria (Add to Home Screen / standalone window). The worker itself is

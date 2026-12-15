@@ -1,0 +1,6 @@
+# App pages are not blocked here on purpose: they send a noindex header
+# (vercel.json), and Google can only see that header if it may crawl them.
+User-agent: *
+Allow: /
+
+Sitemap: https://threadly.co.ke/sitemap.xml

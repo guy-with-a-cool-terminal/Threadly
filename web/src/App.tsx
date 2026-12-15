@@ -1,18 +1,25 @@
+import { Suspense, lazy, type ComponentType } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
-import { isSupabaseConfigured } from "./lib/supabaseClient";
+import { hasStoredSession, isSupabaseConfigured } from "./lib/supabaseClient";
 import { AuthProvider, useAuth } from "./lib/useAuth";
 import { ProtectedRoute } from "./components/ProtectedRoute";
 import { InstallPrompt } from "./components/InstallPrompt";
 import { LoginPage } from "./pages/LoginPage";
 import { LandingPage } from "./pages/LandingPage";
-import { InboxPage } from "./pages/InboxPage";
-import { ThreadPage } from "./pages/ThreadPage";
-import { AdminPage } from "./pages/AdminPage";
-import { AdminProvisionPage } from "./pages/AdminProvisionPage";
-import { AdminOnboardDomainPage } from "./pages/AdminOnboardDomainPage";
-import { AdminResendAccountsPage } from "./pages/AdminResendAccountsPage";
-import { AdminAdminsPage } from "./pages/AdminAdminsPage";
-import { SettingsPage } from "./pages/SettingsPage";
+
+// The landing and sign-in pages load up front. Everything behind sign-in is
+// split into its own chunks, so a first-time visitor on mobile data doesn't
+// download the whole webmail app just to read the marketing page.
+const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
+  lazy(() => load().then((m) => ({ default: m[name] })));
+const InboxPage = page(() => import("./pages/InboxPage"), "InboxPage");
+const ThreadPage = page(() => import("./pages/ThreadPage"), "ThreadPage");
+const SettingsPage = page(() => import("./pages/SettingsPage"), "SettingsPage");
+const AdminPage = page(() => import("./pages/AdminPage"), "AdminPage");
+const AdminProvisionPage = page(() => import("./pages/AdminProvisionPage"), "AdminProvisionPage");
+const AdminOnboardDomainPage = page(() => import("./pages/AdminOnboardDomainPage"), "AdminOnboardDomainPage");
+const AdminResendAccountsPage = page(() => import("./pages/AdminResendAccountsPage"), "AdminResendAccountsPage");
+const AdminAdminsPage = page(() => import("./pages/AdminAdminsPage"), "AdminAdminsPage");
 import { MissingConfigScreen } from "./pages/MissingConfigScreen";
 
 // "/" is the marketing page for signed-out visitors. Signed-in users land
@@ -23,7 +30,10 @@ import { MissingConfigScreen } from "./pages/MissingConfigScreen";
 // will never load.
 function RootRedirect() {
   const { loading, session, mailbox, isAdmin } = useAuth();
-  if (loading) return <div className="centered">Loading…</div>;
+  // "/" is prerendered as the landing page (see scripts/prerender.mjs). A
+  // visitor with no saved session keeps seeing it while auth loads, which
+  // is also what lets React hydrate that HTML instead of replacing it.
+  if (loading) return hasStoredSession() ? <div className="centered">Loading…</div> : <LandingPage />;
   if (!session) return <LandingPage />;
   if (mailbox) return <Navigate to="/inbox" replace />;
   if (isAdmin) return <Navigate to="/admin" replace />;
@@ -38,6 +48,7 @@ export function App() {
   return (
     <AuthProvider>
       <InstallPrompt />
+      <Suspense fallback={<div className="centered">Loading…</div>}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
 
@@ -60,6 +71,7 @@ export function App() {
         <Route path="/" element={<RootRedirect />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </AuthProvider>
   );
 }

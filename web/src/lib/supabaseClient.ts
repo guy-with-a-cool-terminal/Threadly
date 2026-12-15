@@ -14,3 +14,19 @@ export const supabase = createClient(
   isSupabaseConfigured ? url : "https://placeholder.invalid",
   isSupabaseConfigured ? anonKey : "placeholder-anon-key",
 );
+
+// Synchronous guess at whether a session is saved in this browser, before
+// supabase-js has finished loading it. Used to decide whether "/" should
+// show the prerendered landing page straight away. supabase-js stores the
+// session under "sb-<project ref>-auth-token".
+export function hasStoredSession(): boolean {
+  try {
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key && /^sb-.+-auth-token$/.test(key)) return true;
+    }
+  } catch {
+    // No window (prerender) or storage blocked: treat as signed out.
+  }
+  return false;
+}
