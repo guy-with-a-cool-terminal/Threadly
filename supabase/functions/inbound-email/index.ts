@@ -137,6 +137,7 @@ Deno.serve(async (req: Request) => {
       ownDomain: (mailbox.domains as any)?.domain_name ?? mailbox.address.split("@")[1],
       email: full,
       inReplyToHeader,
+      referencesHeader,
     });
 
     const threadId = await findOrCreateThreadForInbound(db, {

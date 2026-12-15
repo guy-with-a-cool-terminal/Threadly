@@ -37,7 +37,7 @@ Deno.serve(async (req: Request) => {
   const db = supabaseAdmin();
   const { data: message, error: messageError } = await db
     .from("messages")
-    .select("id, mailbox_id, direction, resend_message_id, in_reply_to_header, mailboxes(domains(domain_name, resend_account_label))")
+    .select("id, mailbox_id, direction, resend_message_id, in_reply_to_header, references_header, mailboxes(domains(domain_name, resend_account_label))")
     .eq("id", owned.id)
     .single();
   if (messageError) return jsonResponse({ error: "Could not load the message" }, 500);
@@ -58,9 +58,11 @@ Deno.serve(async (req: Request) => {
     }
     const columns = await runSafetyCheck(db, {
       mailboxId: message.mailbox_id,
+      messageId: message.id,
       ownDomain: domain.domain_name,
       email,
       inReplyToHeader: message.in_reply_to_header,
+      referencesHeader: message.references_header,
     });
     if (!columns.safety_verdict) return jsonResponse({ error: "The check could not be completed" }, 500);
 

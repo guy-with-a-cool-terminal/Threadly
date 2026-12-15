@@ -37,6 +37,8 @@ export interface SafetyInput {
   // The mailbox has written to this address before, or this is a reply to
   // something it sent.
   knownContact: boolean;
+  // Continues a conversation in which an earlier email was flagged.
+  linkedToFlagged?: boolean;
   domainAgeDays: number | null;
 }
 export interface SafetyResult {
@@ -371,6 +373,34 @@ function linkReasons(html: string, text: string, senderVerified: boolean) {
   return found;
 }
 
+// --- history ---------------------------------------------------------------
+
+export interface FlaggedMessage {
+  thread_id: string;
+  from_address: string;
+  reply_to_addresses: string[] | null;
+}
+
+// Writing to someone normally makes them a known contact. Not when their
+// mail was flagged: answering a scammer must not switch the warnings off,
+// and their next email often comes from the other address they asked
+// replies to go to.
+export function judgeHistory(params: {
+  address: string;
+  flagged: FlaggedMessage[];
+  // Threads of the stored messages this email's headers say it answers.
+  answeredThreadIds: string[];
+  wroteToThem: boolean;
+}): { knownContact: boolean; linkedToFlagged: boolean } {
+  const { address, flagged, answeredThreadIds, wroteToThem } = params;
+  const isSender = (f: FlaggedMessage) => parseAddress(f.from_address).address === address;
+  const linkedToFlagged = flagged.some((f) =>
+    answeredThreadIds.includes(f.thread_id) ||
+    (!isSender(f) && (f.reply_to_addresses ?? []).some((r) => parseAddress(r).address === address))
+  );
+  return { linkedToFlagged, knownContact: wroteToThem && !linkedToFlagged && !flagged.some(isSender) };
+}
+
 // --- the check -------------------------------------------------------------
 
 export function analyzeEmail(input: SafetyInput): SafetyResult {
@@ -382,6 +412,10 @@ export function analyzeEmail(input: SafetyInput): SafetyResult {
   const ownOrg = orgDomain(input.ownDomain);
   const verified = input.auth?.aligned === true;
   const trustedContact = input.knownContact && verified;
+
+  if (input.linkedToFlagged) {
+    add("linked_to_flagged", 3, "Continues a conversation where an earlier email was flagged.");
+  }
 
   // Who sent it
   if ((input.fromHeaderCount ?? 1) > 1) {

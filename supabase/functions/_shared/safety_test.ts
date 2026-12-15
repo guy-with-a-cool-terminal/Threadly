@@ -1,6 +1,6 @@
 // Run with: deno test supabase/functions/_shared/
 import { strict as assert } from "node:assert";
-import { analyzeEmail, type AuthResults, parseAddress, parseAuthResults, parseRawHeaders, type SafetyInput } from "./safety.ts";
+import { analyzeEmail, type AuthResults, judgeHistory, parseAddress, parseAuthResults, parseRawHeaders, type SafetyInput } from "./safety.ts";
 
 const PASS: AuthResults = { spf: "pass", dkim: "pass", dmarc: "pass", aligned: true };
 const FAIL: AuthResults = { spf: "pass", dkim: "none", dmarc: "fail", aligned: false };
@@ -81,6 +81,25 @@ Deno.test("known contacts skip wording rules, except payment changes", () => {
   assert.equal(check({ knownContact: true, text: "Please use our new bank details below." }).verdict, "suspicious");
   // Being known means nothing if the address itself is faked.
   assert.equal(check({ knownContact: true, auth: FAIL, text: FUNDING_SCAM }).verdict, "likely_scam");
+});
+
+Deno.test("answering a flagged sender never makes them trusted", () => {
+  const flagged = [{ thread_id: "t1", from_address: "Walsh <w@walshphiip.com>", reply_to_addresses: ["W <wtl@gmail.com>"] }];
+  const judge = (address: string, answeredThreadIds: string[] = []) =>
+    judgeHistory({ address, flagged, answeredThreadIds, wroteToThem: true });
+
+  // Their next email, from any address, as a reply in that conversation.
+  assert.deepEqual(judge("new@proton.me", ["t1"]), { knownContact: false, linkedToFlagged: true });
+  // From the Reply-To address, even with no reply headers.
+  assert.deepEqual(judge("wtl@gmail.com"), { knownContact: false, linkedToFlagged: true });
+  // A fresh email from the flagged address: judged on its own, not trusted.
+  assert.deepEqual(judge("w@walshphiip.com"), { knownContact: false, linkedToFlagged: false });
+  // Everyone else is unaffected.
+  assert.deepEqual(judge("jane@acme.com", ["t2"]), { knownContact: true, linkedToFlagged: false });
+
+  const followUp = { from: "wtl@gmail.com", text: "Thank you for your reply. Here is the outline." };
+  assert.equal(check({ ...followUp, ...judge("wtl@gmail.com") }).verdict, "suspicious");
+  assert.equal(check({ ...followUp, ...judge("wtl@gmail.com"), text: FUNDING_SCAM }).verdict, "likely_scam");
 });
 
 Deno.test("new domains", () => {

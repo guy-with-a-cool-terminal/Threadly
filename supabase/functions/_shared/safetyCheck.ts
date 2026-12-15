@@ -8,6 +8,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.116.0";
 import {
   analyzeEmail,
   type AuthResults,
+  judgeHistory,
   orgDomain,
   parseAddress,
   parseAuthResults,
@@ -40,17 +41,30 @@ export interface ReceivedEmail {
 
 export async function runSafetyCheck(
   db: SupabaseClient,
-  params: { mailboxId: string; ownDomain: string; email: ReceivedEmail; inReplyToHeader: string | null },
+  params: {
+    mailboxId: string;
+    // Set when checking a message that is already stored.
+    messageId?: string;
+    ownDomain: string;
+    email: ReceivedEmail;
+    inReplyToHeader: string | null;
+    referencesHeader: string | null;
+  },
 ): Promise<SafetyColumns> {
-  const { mailboxId, ownDomain, email, inReplyToHeader } = params;
+  const { mailboxId, messageId, ownDomain, email, inReplyToHeader, referencesHeader } = params;
   try {
     const headers = await fetchRawHeaders(email.raw?.download_url);
     const fromHeaders = headers.filter((h) => h.name === "from");
     const from = fromHeaders[0]?.value ?? email.from;
     const sender = parseAddress(from);
 
-    const [knownContact, domainAgeDays] = await Promise.all([
-      isKnownContact(db, mailboxId, sender.address, inReplyToHeader),
+    const [history, domainAgeDays] = await Promise.all([
+      loadHistory(db, {
+        mailboxId,
+        messageId,
+        address: sender.address,
+        answeredIds: `${inReplyToHeader ?? ""} ${referencesHeader ?? ""}`.trim().split(/\s+/),
+      }),
       fetchDomainAgeDays(sender.domain),
     ]);
 
@@ -80,7 +94,7 @@ export async function runSafetyCheck(
       auth,
       spamVerdict: trustedHeader(headers, "x-ses-spam-verdict"),
       virusVerdict: trustedHeader(headers, "x-ses-virus-verdict"),
-      knownContact,
+      ...history,
       domainAgeDays,
     });
 
@@ -122,24 +136,37 @@ async function fetchRawHeaders(url: string | undefined): Promise<RawHeader[]> {
   }
 }
 
-async function isKnownContact(
+async function loadHistory(
   db: SupabaseClient,
-  mailboxId: string,
-  address: string,
-  inReplyToHeader: string | null,
-): Promise<boolean> {
-  const outbound = () =>
-    db.from("messages").select("id").eq("mailbox_id", mailboxId).eq("direction", "outbound").eq("status", "sent").limit(1);
+  params: { mailboxId: string; messageId?: string; address: string; answeredIds: string[] },
+): Promise<{ knownContact: boolean; linkedToFlagged: boolean }> {
+  const { mailboxId, messageId, address, answeredIds } = params;
+  // Strict shapes: these values come from the sender and go into filters.
+  const ids = answeredIds.filter((id) => /^<[^\s<>"(),\\]+>$/.test(id)).slice(0, 50);
+  const addressOk = /^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(address);
 
-  if (inReplyToHeader) {
-    const { data } = await outbound().eq("message_id_header", inReplyToHeader.trim());
-    if (data?.length) return true;
-  }
-  // Strict shape: the address comes from the sender and goes into a
-  // Postgres array literal.
-  if (!/^[a-z0-9._%+-]+@[a-z0-9.-]+$/.test(address)) return false;
-  const { data } = await outbound().contains("to_addresses", [address]);
-  return Boolean(data?.length);
+  const [flagged, answered, written] = await Promise.all([
+    db.from("messages").select("id, thread_id, from_address, reply_to_addresses")
+      .eq("mailbox_id", mailboxId).eq("direction", "inbound").in("safety_verdict", ["suspicious", "likely_scam"])
+      .order("created_at", { ascending: false }).limit(500),
+    ids.length
+      ? db.from("messages").select("thread_id, direction, status").eq("mailbox_id", mailboxId).in("message_id_header", ids)
+      : { data: [], error: null },
+    addressOk
+      ? db.from("messages").select("id").eq("mailbox_id", mailboxId).eq("direction", "outbound").eq("status", "sent")
+        .contains("to_addresses", [address]).limit(1)
+      : { data: [], error: null },
+  ]);
+  // Without the flagged list there is no telling who should be trusted.
+  if (flagged.error) return { knownContact: false, linkedToFlagged: false };
+
+  return judgeHistory({
+    address,
+    flagged: (flagged.data ?? []).filter((f) => f.id !== messageId),
+    answeredThreadIds: (answered.data ?? []).map((m) => m.thread_id as string),
+    wroteToThem: Boolean(written.data?.length) ||
+      (answered.data ?? []).some((m) => m.direction === "outbound" && m.status === "sent"),
+  });
 }
 
 // Registration date from the public RDAP registry. Sends the sender's
